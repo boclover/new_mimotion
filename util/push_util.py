@@ -42,6 +42,7 @@ class PushConfig:
         self.telegram_chat_id = telegram_chat_id
         self.dingtalk_webhook = dingtalk_webhook
         self.dingtalk_secret = dingtalk_secret
+        self.server_chan_sendkey = server_chan_sendkey
 
 
 def push_plus(token, title, content):
