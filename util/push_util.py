@@ -32,7 +32,8 @@ class PushConfig:
                  telegram_bot_token=None,
                  telegram_chat_id=None,
                  dingtalk_webhook=None,
-                 dingtalk_secret=None):
+                 dingtalk_secret=None,
+                 server_chan_sendkey=None):
         self.push_plus_token = push_plus_token
         self.push_plus_hour = push_plus_hour
         self.push_plus_max = int(push_plus_max) if push_plus_max else 30
@@ -187,6 +188,29 @@ def push_dingtalk(webhook, title, content, secret=None):
         print(f"钉钉推送发生未知异常: {e}")
 
 
+#新增
+def push_server_chan(sendkey, title, content):
+    """
+    推送消息到 Server酱（微信）
+    """
+    request_url = f"https://sctapi.ftqq.com/{sendkey}.send"
+    data = {
+        "title": title,
+        "desp": content
+    }
+    try:
+        response = requests.post(request_url, data=data)
+        if response.status_code == 200:
+            json_res = response.json()
+            if json_res.get('code') == 0:
+                print(f"Server酱推送完毕：{json_res.get('message', 'success')}")
+            else:
+                print(f"Server酱推送失败：{json_res.get('message', '未知错误')}")
+        else:
+            print("Server酱推送失败，HTTP状态码：", response.status_code)
+    except Exception as e:
+        print(f"Server酱推送异常: {e}")
+
 def push_results(exec_results, summary, config: PushConfig):
     """推送所有结果"""
     if not_in_push_time_range(config):
@@ -195,6 +219,8 @@ def push_results(exec_results, summary, config: PushConfig):
     push_to_wechat_webhook(exec_results, summary, config)
     push_to_telegram_bot(exec_results, summary, config)
     push_to_dingtalk(exec_results, summary, config)
+    #新增
+    push_to_server_chan(exec_results, summary, config) 
 
 
 def not_in_push_time_range(config: PushConfig) -> bool:
@@ -311,3 +337,24 @@ def push_to_dingtalk(exec_results, summary, config: PushConfig):
                       config.dingtalk_secret)
     else:
         print("未配置 DINGTALK_WEBHOOK 跳过钉钉推送")
+#新增
+def push_to_server_chan(exec_results, summary, config: PushConfig):
+    """推送到 Server酱"""
+    if (config.server_chan_sendkey and
+            config.server_chan_sendkey != '' and
+            config.server_chan_sendkey != 'NO'):
+        content = f'## {summary}\n\n'
+        if len(exec_results) >= config.push_plus_max:
+            content += '> 账号数量过多，详细情况请前往 GitHub Actions 中查看\n'
+        else:
+            for exec_result in exec_results:
+                success = exec_result['success']
+                user = exec_result['user']
+                msg = exec_result['msg']
+                if success is not None and success is True:
+                    content += f'- **账号：{user}** 刷步数成功，接口返回：{msg}\n'
+                else:
+                    content += f'- **账号：{user}** 刷步数失败，失败原因：{msg}\n'
+        push_server_chan(config.server_chan_sendkey, f"{format_now()} 刷步数通知", content)
+    else:
+        print("未配置 SERVER_CHAN_SENDKEY 跳过 Server酱 推送")
