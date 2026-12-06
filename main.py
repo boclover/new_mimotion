@@ -337,7 +337,9 @@ if __name__ == "__main__":
         telegram_bot_token=config.get('TELEGRAM_BOT_TOKEN'),
         telegram_chat_id=config.get('TELEGRAM_CHAT_ID'),
         dingtalk_webhook=config.get('DINGTALK_WEBHOOK'),
-        dingtalk_secret=config.get('DINGTALK_SECRET')
+        dingtalk_secret=config.get('DINGTALK_SECRET'),
+        #新增
+        server_chan_sendkey=config.get('SERVER_CHAN_SENDKEY')
     )
     sleep_seconds = config.get('SLEEP_GAP')
     if sleep_seconds is None or sleep_seconds == '':
